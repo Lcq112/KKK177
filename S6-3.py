@@ -1,8 +1,9 @@
-i = 100
-while i < 1000:
-    a = i // 100
-    b = i // 10 % 10
-    c = i % 10
-    if a**3 + b**3 + c**3 == i:
-        print(i)
-    i = i + 1
+for n in range(1, 10000):
+    s = str(n)
+    length = len(s)
+    total = 0
+    for ch in s:
+        digit = int(ch)
+        total += digit ** length
+    if total == n:
+        print(n)

@@ -1,29 +1,30 @@
-# 初始化计数
-you = 0
-liang = 0
-zhong = 0
-jige = 0
-buji = 0
-cnt = 0
-
-while cnt < 10:
-    s = int(input("请输入成绩，输入-1结束："))
-    if s == -1:
+import random
+num = random.randint(1, 100)
+max_time = 5
+for i in range(max_time):
+    guess = int(input(f"还有{max_time-i}次机会，请猜一个1-100之间的数字："))
+    if guess == num:
+        print("恭喜你，猜对了！")
         break
-    cnt = cnt + 1
-    if s >= 90:
-        you += 1
-    elif s >= 80:
-        liang += 1
-    elif s >= 70:
-        zhong += 1
-    elif s >= 60:
-        jige += 1
+    elif guess > num:
+        print("太大了！")
     else:
-        buji += 1
-
-print("优：", you)
-print("良：", liang)
-print("中：", zhong)
-print("及格：", jige)
-print("不及格：", buji)
+        print("太小了！")
+else:
+    # for的else：循环正常跑完、没有break才执行
+    print(f"次数用完，游戏结束！正确数字是：{num}")
+import random
+num = random.randint(1, 100)
+max_time = 5
+for i in range(max_time):
+    guess = int(input(f"还有{max_time-i}次机会，请猜一个1-100之间的数字："))
+    if guess == num:
+        print("恭喜你，猜对了！")
+        break
+    elif guess > num:
+        print("太大了！")
+    else:
+        print("太小了！")
+else:
+    # for的else：循环正常跑完、没有break才执行
+    print(f"次数用完，游戏结束！正确数字是：{num}")
