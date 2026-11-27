@@ -11,7 +11,6 @@ for i in range(max_time):
     else:
         print("太小了！")
 else:
-    # for的else：循环正常跑完、没有break才执行
     print(f"次数用完，游戏结束！正确数字是：{num}")
 import random
 num = random.randint(1, 100)
@@ -26,5 +25,4 @@ for i in range(max_time):
     else:
         print("太小了！")
 else:
-    # for的else：循环正常跑完、没有break才执行
     print(f"次数用完，游戏结束！正确数字是：{num}")
