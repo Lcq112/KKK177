@@ -1,158 +1,111 @@
-"""正则表达式实验 5（综合）：批量校验清单并统计合格数量
+"""正则表达式实验 5（综合）：统计文本中符合指定正则模式的字符串数量
 
+数据来源：桌面 05_课程评论.txt
 用法：
-    python S8-5.py                     # 默认读取桌面上的待验证清单
-    python S8-5.py D:\\path\\清单.csv    # 指定其他 CSV 文件
-
-CSV 需要三列：序号, 类型, 取值
+    python S8-5.py                                   # 统计内置的六类模式
+    python S8-5.py "正则"                            # 额外统计自定义模式
+    python S8-5.py "re\\.[a-z]+" D:\\path\\file.txt   # 自定义模式 + 指定文件
 """
 
-import csv
 import re
 import sys
 import unicodedata
+from pathlib import Path
 
-DEFAULT_CSV = r'C:\Users\1\Desktop\01_待验证清单.csv'
+DEFAULT_TXT = Path.home() / 'Desktop' / '05_课程评论.txt'
 
-# re.ASCII：让 \d 只吃半角数字，全角８这类字符不会被当成数字
+# 待统计的模式：名称 → 正则
 PATTERNS = {
-    '手机号': re.compile(r'1[3-9]\d{9}', re.ASCII),
-    '邮箱': re.compile(
-        r'[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?'
-        r'@'
-        r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+'
-        r'[A-Za-z]{2,}',
-        re.ASCII
-    ),
-    '身份证号': re.compile(
-        r'[1-9]\d{5}'
-        r'(?:18|19|20)\d{2}'
-        r'(?:0[1-9]|1[0-2])'
-        r'(?:0[1-9]|[12]\d|3[01])'
-        r'\d{3}'
-        r'[\dXx]',
-        re.ASCII
-    ),
+    '话题标签': re.compile(r'#[^#\s]{1,20}#'),
+    '邮箱': re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+', re.ASCII),
+    '手机号': re.compile(r'(?<!\d)1[3-9]\d{9}(?!\d)', re.ASCII),
+    '身份证号': re.compile(r'(?<!\d)[1-9]\d{5}(?:18|19|20)\d{2}(?:0[1-9]|1[0-2])'
+                       r'(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)', re.ASCII),
+    'URL': re.compile(r'https?://[^\s#，。]+', re.ASCII),
+    're 函数': re.compile(r'\bre\.[A-Za-z_]+', re.ASCII),
 }
 
-# 身份证校验位权重与映射，仅用于附加提示，不影响格式判定
-WEIGHTS = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
-CHECK_CODES = '10X98765432'
 
-
-def display_width(text):
-    """中文按 2 列计算，保证表格对齐。"""
+def width(text):
     return sum(2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1
                for ch in text)
 
 
-def pad(text, width):
-    return text + ' ' * max(0, width - display_width(text))
+def pad(text, w):
+    return text + ' ' * max(0, w - width(text))
 
 
-def is_valid(kind, value):
-    pattern = PATTERNS.get(kind)
-    if pattern is None:
-        return None
-    return pattern.fullmatch(value) is not None
-
-
-def id_checksum_ok(value):
-    """18 位身份证的校验位是否正确（可选提示）。"""
-    if len(value) != 18:
-        return False
-    total = sum(int(c) * w for c, w in zip(value[:17], WEIGHTS))
-    return value[17].upper() == CHECK_CODES[total % 11]
-
-
-def load_rows(path):
-    with open(path, encoding='utf-8-sig', newline='') as f:
-        reader = csv.DictReader(f)
-        rows = []
-        for row in reader:
-            rows.append({
-                'no': (row.get('序号') or '').strip(),
-                'kind': (row.get('类型') or '').strip(),
-                'value': (row.get('取值') or '').strip(),
-            })
-        return rows
+def count_pattern(pattern, text):
+    """返回命中次数、去重后的取值、以及每行的命中分布。"""
+    hits = [m.group() for m in pattern.finditer(text)]
+    per_line = [len(pattern.findall(line)) for line in text.splitlines()]
+    return hits, sorted(set(hits)), per_line
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_CSV
-    try:
-        rows = load_rows(path)
-    except FileNotFoundError:
+    args = [a for a in sys.argv[1:]]
+    custom = None
+    path = DEFAULT_TXT
+
+    # 第一个参数若不像路径，就当作自定义模式
+    if args:
+        if Path(args[0]).exists() or args[0].lower().endswith('.txt'):
+            path = Path(args[0])
+            args = args[1:]
+        if args:
+            custom = args[0]
+            path = Path(args[1]) if len(args) > 1 else path
+
+    if not path.exists():
         print('找不到文件：', path)
         return 1
 
+    text = path.read_text(encoding='utf-8')
+    lines = text.splitlines()
     print(f'数据文件：{path}')
-    print(f'共 {len(rows)} 条待验证记录\n')
+    print(f'行数：{len(lines)}，字符数：{len(text)}\n')
 
-    col_no, col_kind, col_val, col_res = 6, 10, 30, 6
-    header = (pad('序号', col_no) + pad('类型', col_kind)
-              + pad('取值', col_val) + pad('结果', col_res))
-    print(header)
-    print('-' * display_width(header))
+    print('=' * 58)
+    print(pad('模式', 12) + pad('命中次数', 10) + pad('不同取值', 10) + '示例')
+    print('-' * 58)
+    summary = []
+    for name, pattern in PATTERNS.items():
+        hits, uniq, per_line = count_pattern(pattern, text)
+        sample = uniq[0] if uniq else '—'
+        print(pad(name, 12) + pad(str(len(hits)), 10) + pad(str(len(uniq)), 10) + sample)
+        summary.append((name, len(hits), len(uniq), uniq, per_line))
+    print('-' * 58)
+    print(f'合计命中 {sum(s[1] for s in summary)} 处')
 
-    stats = {}
-    failed = []
-    unknown = 0
+    # 每类的前三名
+    for name, total, nuniq, uniq, per_line in summary:
+        if not uniq:
+            continue
+        freq = {}
+        for v in uniq:
+            freq[v] = len(re.findall(re.escape(v), text))
+        top = sorted(freq.items(), key=lambda kv: -kv[1])[:3]
+        print(f'\n[{name}] 出现最多的前 3 个：')
+        for value, n in top:
+            print(f'    {pad(value, 28)}{n:>2} 次')
 
-    for row in rows:
-        kind, value = row['kind'], row['value']
-        ok = is_valid(kind, value)
+    # 命中行数统计（哪几行含话题标签）
+    tags = PATTERNS['话题标签']
+    tag_lines = [i for i, line in enumerate(lines, 1) if tags.search(line)]
+    print(f'\n带话题标签的行：{len(tag_lines)} 行 → {tag_lines}')
 
-        if ok is None:
-            mark = '未知类型'
-            unknown += 1
-        else:
-            mark = '合格' if ok else '不合格'
-            bucket = stats.setdefault(kind, {'total': 0, 'pass': 0})
-            bucket['total'] += 1
-            if ok:
-                bucket['pass'] += 1
-            else:
-                failed.append((row['no'], kind, value))
-
-        line = (pad(row['no'], col_no) + pad(kind, col_kind)
-                + pad(value, col_val) + mark)
-        print(line)
-
-    print('-' * display_width(header))
-
-    print('\n=== 分类统计 ===')
-    total_all = pass_all = 0
-    for kind in PATTERNS:
-        b = stats.get(kind, {'total': 0, 'pass': 0})
-        total_all += b['total']
-        pass_all += b['pass']
-        rate = b['pass'] / b['total'] * 100 if b['total'] else 0
-        print(f'  {pad(kind, 10)}共 {b["total"]:>2} 条，'
-              f'合格 {b["pass"]:>2} 条，不合格 {b["total"] - b["pass"]:>2} 条，'
-              f'合格率 {rate:5.1f}%')
-
-    if total_all:
-        print(f'  {pad("合计", 10)}共 {total_all} 条，合格 {pass_all} 条，'
-              f'不合格 {total_all - pass_all} 条，'
-              f'合格率 {pass_all / total_all * 100:.1f}%')
-    if unknown:
-        print(f'  另有 {unknown} 条类型无法识别')
-
-    if failed:
-        print('\n=== 不合格明细 ===')
-        for no, kind, value in failed:
-            print(f'  序号{no:>3}  {pad(kind, 8)}{value}')
-
-    # 附加：对格式合格的身份证号额外检查校验位
-    id_rows = [(r['no'], r['value']) for r in rows
-               if r['kind'] == '身份证号' and is_valid(r['kind'], r['value'])]
-    if id_rows:
-        bad_sum = [(no, v) for no, v in id_rows if not id_checksum_ok(v)]
-        print(f'\n=== 附加检查：{len(id_rows)} 个格式合格的身份证号中，'
-              f'校验位错误的是 {len(bad_sum)} 个 ===')
-        for no, v in bad_sum:
-            print(f'  序号{no:>3}  {v}')
+    # 自定义模式
+    if custom:
+        try:
+            pat = re.compile(custom, re.ASCII)
+        except re.error as exc:
+            print(f'\n自定义模式无效：{exc}')
+            return 1
+        hits = [m.group() for m in pat.finditer(text)]
+        print(f'\n=== 自定义模式 {custom!r} ===')
+        print(f'命中 {len(hits)} 处，不同取值 {len(set(hits))} 个')
+        if hits:
+            print('前 10 个：', hits[:10])
 
     return 0
 
