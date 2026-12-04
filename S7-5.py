@@ -1,15 +1,9 @@
-"""综合题：字符串加密/解密 + 单词统计小程序
-
-1) 凯撒密码加密 / 解密（保留大小写、数字和符号不动）
-2) 单词统计（统计出现次数最多的几个单词）
-"""
 
 import re
 from collections import Counter
 
 
 def caesar(text, shift):
-    """凯撒密码：每个字母在字母表上移动 shift 位，其他字符原样保留。"""
     out = []
     for ch in text:
         if 'a' <= ch <= 'z':
@@ -30,7 +24,6 @@ def decrypt(text, key):
 
 
 def word_count(text, top=5):
-    """按单词统计频率，返回前 top 个。"""
     words = re.findall(r"[A-Za-z']+", text.lower())
     return Counter(words), len(words)
 
