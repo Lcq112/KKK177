@@ -1,0 +1,4 @@
+第一行：Python 文件操作实验
+Second line: open() returns a file object
+第三行：写入时需要指定 encoding="utf-8"
+Fourth line: remember to close the file

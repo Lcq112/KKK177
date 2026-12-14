@@ -1,0 +1,4 @@
+Python is a popular programming language.
+It is easy to learn and widely used.
+文件操作包括读取、写入和追加。
+Remember to close the file when done.
